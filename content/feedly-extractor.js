@@ -6,6 +6,7 @@ class FeedlyExtractor {
         this.isReadLaterPage = false;
         this.articles = [];
         this.observer = null;
+        this.lastUrl = location.href;
         this.init();
     }
 
@@ -41,18 +42,15 @@ class FeedlyExtractor {
     }
 
     observePageChanges() {
-        // Watch for URL changes in SPA
-        let lastUrl = location.href;
-        new MutationObserver(() => {
-            const url = location.href;
-            if (url !== lastUrl) {
-                lastUrl = url;
+        // Single observer handles both URL changes and content updates
+        this.observer = new MutationObserver(() => {
+            // Check for URL changes in SPA
+            if (location.href !== this.lastUrl) {
+                this.lastUrl = location.href;
                 this.checkPage();
             }
-        }).observe(document, { subtree: true, childList: true });
-
-        // Watch for content changes
-        this.observer = new MutationObserver(() => {
+            
+            // Extract articles if on correct page
             if (this.isReadLaterPage) {
                 this.extractArticles();
             }
@@ -72,22 +70,11 @@ class FeedlyExtractor {
 
         const articles = [];
         
-        // Multiple selectors to catch different Feedly layouts and article formats
+        // Simplified selectors that cover all Feedly layouts
         const selectors = [
-            // Primary article links in entries
-            '.entry .fx a[href*="http"]',
-            '.EntryTitleLink a[href*="http"]',
-            '.entry-title a[href*="http"]',
-            '.entry-content a[href*="http"]',
-            
-            // Alternative selectors for different Feedly views
-            '[data-entry-id] a[href*="http"]',
-            '.entry-row a[href*="http"]',
-            '.StreamEntry a[href*="http"]',
-            
-            // General article selectors
-            'article a[href*="http"]',
-            '.fx a[href*="http"]'
+            '.EntryTitleLink a[href*="http"]',        // Modern Feedly title links
+            '[data-entry-id] a[href*="http"]',        // Article containers
+            '.entry a[href*="http"]'                  // Legacy fallback
         ];
 
         // Try each selector and collect unique article URLs
@@ -106,12 +93,6 @@ class FeedlyExtractor {
                         !href.includes('#') &&
                         (href.startsWith('http://') || href.startsWith('https://'))) {
                         
-                        // Skip generic source links from metadata
-                        const isSourceLink = this.isSourceLink(link);
-                        if (isSourceLink) {
-                            return; // Skip this iteration in forEach
-                        }
-                        
                         // Check if this looks like an article link (not an image, icon, etc.)
                         const isArticleLink = this.isLikelyArticleLink(link, href);
                         
@@ -121,8 +102,7 @@ class FeedlyExtractor {
                             articles.push({
                                 url: href,
                                 title: this.extractTitle(link),
-                                source: this.extractSource(link),
-                                selector: selector
+                                source: this.extractSource(link)
                             });
                         }
                     }
@@ -139,39 +119,18 @@ class FeedlyExtractor {
         console.log(`Feedly Read Later Launcher: Found ${articles.length} articles`);
     }
 
-    isSourceLink(link) {
-        // Check if this is a generic source/site link from EntryMetadata
-        const sourceContainers = link.closest('[class*="EntryMetadata"]');
-        return !!sourceContainers;
-    }
 
     isLikelyArticleLink(link, href) {
-        // Check if the link appears to be a main article link rather than auxiliary content
-        
-        // Skip if it's clearly not an article (images, etc.)
+        // Skip non-articles (images, stylesheets, etc.)
         if (href.match(/\.(jpg|jpeg|png|gif|svg|ico|css|js)$/i)) {
             return false;
         }
 
-        // Look for parent containers that suggest this is a main article link
-        const articleContainers = link.closest('.entry, .EntryTitle, .StreamEntry, [data-entry-id], article');
-        if (articleContainers) {
-            return true;
-        }
-
-        // Check if the link has text content (likely a title)
-        const linkText = link.textContent.trim();
-        if (linkText.length > 10) { // Arbitrary threshold for meaningful titles
-            return true;
-        }
-
-        // Check if it's in a title-like context
-        const titleElements = link.closest('h1, h2, h3, h4, .title, .headline, [class*="title"], [class*="headline"]');
-        if (titleElements) {
-            return true;
-        }
-
-        return false;
+        // Must be in article container OR have substantial text
+        const inContainer = link.closest('.entry, [data-entry-id], .StreamEntry');
+        const hasText = link.textContent.trim().length > 10;
+        
+        return inContainer || hasText;
     }
 
     extractTitle(link) {
@@ -216,17 +175,11 @@ class FeedlyExtractor {
             return sourceElement.textContent.trim();
         }
 
-        // Fallback: try other source selectors
-        const fallbackSelectors = [
-            '.entry-source',
-            '.source',
-            '.feed-name',
-            '[class*="source"]',
-            '[class*="Source"]'
-        ];
-
+        // Fallback: try common source selectors
+        const fallbackSelectors = ['.source', '[class*="source"]'];
+        
         for (const selector of fallbackSelectors) {
-            const element = link.closest('.entry, [data-entry-id], .StreamEntry, article')
+            const element = link.closest('.entry, [data-entry-id], .StreamEntry')
                                ?.querySelector(selector);
             if (element) {
                 return element.textContent.trim();

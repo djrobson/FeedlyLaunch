@@ -7,12 +7,18 @@ class FeedlyLauncherPopup {
         this.cancelRequested = false;
         this.currentRate = 2; // tabs per second
         
+        // Cache DOM elements
+        this.elements = {};
+        
         this.init();
     }
 
     async init() {
+        // Cache DOM elements
+        this.cacheElements();
+        
         // Load saved settings
-        await this.loadSettings();
+        await this.initSettings();
         
         // Set up event listeners
         this.setupEventListeners();
@@ -21,54 +27,44 @@ class FeedlyLauncherPopup {
         this.checkPage();
     }
 
-    async loadSettings() {
-        const result = await chrome.storage.sync.get(['openingRate']);
-        this.currentRate = result.openingRate || 2;
+    cacheElements() {
+        const ids = [
+            'rate-slider', 'rate-display', 'open-all', 'preview-btn', 
+            'close-preview', 'cancel-btn', 'go-to-read-later',
+            'status', 'content', 'error', 'progress', 'preview',
+            'article-count', 'progress-text', 'progress-fill', 'article-list'
+        ];
         
-        const rateSlider = document.getElementById('rate-slider');
-        const rateDisplay = document.getElementById('rate-display');
-        
-        rateSlider.value = this.currentRate;
-        rateDisplay.textContent = this.currentRate;
+        ids.forEach(id => {
+            this.elements[id.replace('-', '')] = document.getElementById(id);
+        });
     }
 
-    async saveSettings() {
-        await chrome.storage.sync.set({
-            openingRate: this.currentRate
-        });
+    async initSettings() {
+        const { openingRate = 2 } = await chrome.storage.sync.get(['openingRate']);
+        this.currentRate = openingRate;
+        this.elements.rateslider.value = openingRate;
+        this.elements.ratedisplay.textContent = openingRate;
+    }
+
+    updateRate(value) {
+        this.currentRate = value;
+        this.elements.ratedisplay.textContent = value;
+        chrome.storage.sync.set({ openingRate: value });
     }
 
     setupEventListeners() {
-        // Rate slider
-        const rateSlider = document.getElementById('rate-slider');
-        const rateDisplay = document.getElementById('rate-display');
+        const events = {
+            'rateslider': ['input', e => this.updateRate(parseFloat(e.target.value))],
+            'openall': ['click', () => this.openAllArticles()],
+            'previewbtn': ['click', () => this.showPreview()],
+            'closepreview': ['click', () => this.hidePreview()],
+            'cancelbtn': ['click', () => this.cancelOpening()],
+            'gotoreadlater': ['click', () => this.goToReadLater()]
+        };
         
-        rateSlider.addEventListener('input', (e) => {
-            this.currentRate = parseFloat(e.target.value);
-            rateDisplay.textContent = this.currentRate;
-            this.saveSettings();
-        });
-
-        // Action buttons
-        document.getElementById('open-all').addEventListener('click', () => {
-            this.openAllArticles();
-        });
-
-
-        document.getElementById('preview-btn').addEventListener('click', () => {
-            this.showPreview();
-        });
-
-        document.getElementById('close-preview').addEventListener('click', () => {
-            this.hidePreview();
-        });
-
-        document.getElementById('cancel-btn').addEventListener('click', () => {
-            this.cancelOpening();
-        });
-
-        document.getElementById('go-to-read-later').addEventListener('click', () => {
-            this.goToReadLater();
+        Object.entries(events).forEach(([element, [event, handler]]) => {
+            this.elements[element].addEventListener(event, handler);
         });
     }
 
@@ -87,54 +83,39 @@ class FeedlyLauncherPopup {
             
             if (response && response.isReadLaterPage) {
                 this.articles = response.articles || [];
-                this.showContent();
-                this.updateArticleCount();
+                this.showUI('content');
+                this.updateUI();
             } else {
-                this.showError();
+                this.showUI('error');
             }
         } catch (error) {
             console.error('Error checking page:', error);
-            this.showError();
+            this.showUI('error');
         }
     }
 
-    showContent() {
-        document.getElementById('status').style.display = 'none';
-        document.getElementById('content').style.display = 'block';
-        document.getElementById('error').style.display = 'none';
+    showUI(activeState) {
+        const states = ['status', 'content', 'error', 'progress'];
+        states.forEach(state => {
+            this.elements[state].style.display = state === activeState ? 'block' : 'none';
+        });
     }
 
-    showError() {
-        document.getElementById('status').style.display = 'none';
-        document.getElementById('content').style.display = 'none';
-        document.getElementById('error').style.display = 'block';
-    }
-
-    updateArticleCount() {
-        const countElement = document.getElementById('article-count');
-        countElement.textContent = this.articles.length;
+    updateUI() {
+        const count = this.articles.length;
+        this.elements.articlecount.textContent = count;
         
-        // Update button state
-        const openAllBtn = document.getElementById('open-all');
-        const previewBtn = document.getElementById('preview-btn');
-        
-        if (this.articles.length === 0) {
-            openAllBtn.disabled = true;
-            previewBtn.disabled = true;
-            openAllBtn.textContent = '📭 No articles found';
-        } else {
-            openAllBtn.disabled = false;
-            previewBtn.disabled = false;
-            openAllBtn.textContent = `🚀 Open ${this.articles.length} Articles`;
-        }
+        const hasArticles = count > 0;
+        this.elements.openall.disabled = !hasArticles;
+        this.elements.previewbtn.disabled = !hasArticles;
+        this.elements.openall.textContent = hasArticles 
+            ? `🚀 Open ${count} Articles` 
+            : '📭 No articles found';
     }
 
     showPreview() {
-        const preview = document.getElementById('preview');
-        const articleList = document.getElementById('article-list');
-        
         // Clear existing content
-        articleList.innerHTML = '';
+        this.elements.articlelist.innerHTML = '';
         
         // Add articles to preview
         this.articles.forEach((article, index) => {
@@ -156,14 +137,14 @@ class FeedlyLauncherPopup {
             item.appendChild(title);
             item.appendChild(source);
             item.appendChild(url);
-            articleList.appendChild(item);
+            this.elements.articlelist.appendChild(item);
         });
         
-        preview.style.display = 'block';
+        this.elements.preview.style.display = 'block';
     }
 
     hidePreview() {
-        document.getElementById('preview').style.display = 'none';
+        this.elements.preview.style.display = 'none';
     }
 
     async openAllArticles() {
@@ -175,7 +156,7 @@ class FeedlyLauncherPopup {
         this.cancelRequested = false;
         
         // Show progress
-        this.showProgress();
+        this.setProgress(0);
         
         // Calculate delay between tabs (in milliseconds)
         const delay = 1000 / this.currentRate;
@@ -195,11 +176,11 @@ class FeedlyLauncherPopup {
                 });
                 
                 // Update progress
-                this.updateProgress(i + 1, this.articles.length);
+                this.setProgress(i + 1);
                 
                 // Wait before opening next tab (except for the last one)
                 if (i < this.articles.length - 1) {
-                    await this.sleep(delay);
+                    await new Promise(resolve => setTimeout(resolve, delay));
                 }
                 
             } catch (error) {
@@ -212,45 +193,29 @@ class FeedlyLauncherPopup {
         this.finishOpening();
     }
 
-
-    showProgress() {
-        document.getElementById('content').style.display = 'none';
-        document.getElementById('progress').style.display = 'block';
-        
-        this.updateProgress(0, this.articles.length);
-    }
-
-    updateProgress(current, total) {
-        const progressText = document.getElementById('progress-text');
-        const progressFill = document.getElementById('progress-fill');
+    setProgress(current = 0, total = this.articles.length) {
+        if (current === 0) this.showUI('progress');
         
         const percentage = (current / total) * 100;
-        
-        progressText.textContent = `Opening articles... ${current}/${total}`;
-        progressFill.style.width = `${percentage}%`;
+        this.elements.progresstext.textContent = `Opening articles... ${current}/${total}`;
+        this.elements.progressfill.style.width = `${percentage}%`;
     }
 
     finishOpening() {
         this.isOpening = false;
         
-        const progressText = document.getElementById('progress-text');
-        progressText.textContent = this.cancelRequested ? 
+        this.elements.progresstext.textContent = this.cancelRequested ? 
             'Opening cancelled' : 
             'All articles opened! 🎉';
         
         // Return to main view after a short delay
         setTimeout(() => {
-            document.getElementById('progress').style.display = 'none';
-            document.getElementById('content').style.display = 'block';
+            this.showUI('content');
         }, 2000);
     }
 
     cancelOpening() {
         this.cancelRequested = true;
-    }
-
-    sleep(ms) {
-        return new Promise(resolve => setTimeout(resolve, ms));
     }
 
     async goToReadLater() {
