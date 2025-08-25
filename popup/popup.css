@@ -157,14 +157,6 @@ button {
     transform: translateY(0);
 }
 
-.clear-btn {
-    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
-}
-
-.clear-btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
-}
 
 .secondary-btn {
     background: #f8f9fa;

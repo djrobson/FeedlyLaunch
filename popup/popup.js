@@ -54,9 +54,6 @@ class FeedlyLauncherPopup {
             this.openAllArticles();
         });
 
-        document.getElementById('clear-all').addEventListener('click', () => {
-            this.clearAllArticles();
-        });
 
         document.getElementById('preview-btn').addEventListener('click', () => {
             this.showPreview();
@@ -119,21 +116,16 @@ class FeedlyLauncherPopup {
         
         // Update button state
         const openAllBtn = document.getElementById('open-all');
-        const clearAllBtn = document.getElementById('clear-all');
         const previewBtn = document.getElementById('preview-btn');
         
         if (this.articles.length === 0) {
             openAllBtn.disabled = true;
-            clearAllBtn.disabled = true;
             previewBtn.disabled = true;
             openAllBtn.textContent = '📭 No articles found';
-            clearAllBtn.textContent = '🗑️ Clear Read Later';
         } else {
             openAllBtn.disabled = false;
-            clearAllBtn.disabled = false;
             previewBtn.disabled = false;
             openAllBtn.textContent = `🚀 Open ${this.articles.length} Articles`;
-            clearAllBtn.textContent = `🗑️ Clear ${this.articles.length} Articles`;
         }
     }
 
@@ -215,81 +207,6 @@ class FeedlyLauncherPopup {
         this.finishOpening();
     }
 
-    async clearAllArticles() {
-        if (this.isOpening || this.articles.length === 0) {
-            return;
-        }
-
-        this.isOpening = true;
-        this.cancelRequested = false;
-        
-        // Show progress
-        this.showClearProgress();
-        
-        try {
-            // Get current active tab
-            const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-            
-            // Send message to content script to clear articles
-            const response = await chrome.tabs.sendMessage(tab.id, { 
-                action: 'clearReadLater',
-                rate: this.currentRate 
-            });
-            
-            if (response && response.success) {
-                this.updateClearProgress(response.cleared, response.total);
-                
-                // Wait a moment then refresh article count
-                setTimeout(() => {
-                    this.checkPage(); // Refresh the article list
-                }, 1000);
-            } else {
-                throw new Error(response?.error || 'Failed to clear articles');
-            }
-            
-        } catch (error) {
-            console.error('Error clearing articles:', error);
-            alert('Error clearing articles: ' + error.message);
-        }
-        
-        // Finish
-        this.finishClearing();
-    }
-
-    showClearProgress() {
-        document.getElementById('content').style.display = 'none';
-        document.getElementById('progress').style.display = 'block';
-        
-        const progressText = document.getElementById('progress-text');
-        progressText.textContent = 'Removing articles from Read Later...';
-        
-        this.updateClearProgress(0, this.articles.length);
-    }
-
-    updateClearProgress(current, total) {
-        const progressText = document.getElementById('progress-text');
-        const progressFill = document.getElementById('progress-fill');
-        
-        const percentage = total > 0 ? (current / total) * 100 : 0;
-        
-        progressText.textContent = `Removing articles... ${current}/${total}`;
-        progressFill.style.width = `${percentage}%`;
-    }
-
-    finishClearing() {
-        this.isOpening = false;
-        
-        const progressText = document.getElementById('progress-text');
-        progressText.textContent = this.cancelRequested ? 
-            'Clearing cancelled' : 
-            'Articles removed from Read Later! 🗑️';
-        
-        // Return to main view after a short delay
-        setTimeout(() => {
-            document.getElementById('progress').style.display = 'none';
-            document.getElementById('content').style.display = 'block';
-        }, 2000);
-    }
 
     showProgress() {
         document.getElementById('content').style.display = 'none';

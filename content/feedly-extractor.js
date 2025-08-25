@@ -22,12 +22,6 @@ class FeedlyExtractor {
                     articles: this.articles,
                     count: this.articles.length
                 });
-            } else if (request.action === 'clearReadLater') {
-                this.clearReadLaterArticles(request.rate || 2).then(result => {
-                    sendResponse(result);
-                });
-                return true; // Keep message channel open for async response
-            }
             return true;
         });
 
@@ -114,7 +108,7 @@ class FeedlyExtractor {
                         // Skip generic source links from metadata
                         const isSourceLink = this.isSourceLink(link);
                         if (isSourceLink) {
-                            continue;
+                            return; // Skip this iteration in forEach
                         }
                         
                         // Check if this looks like an article link (not an image, icon, etc.)
@@ -221,81 +215,6 @@ class FeedlyExtractor {
         }
     }
 
-    async clearReadLaterArticles(rate = 2) {
-        if (!this.isReadLaterPage) {
-            return { success: false, error: 'Not on Read Later page' };
-        }
-
-        try {
-            // Find all articles in the StreamPage
-            const streamPage = document.querySelector('.StreamPage');
-            if (!streamPage) {
-                return { success: false, error: 'StreamPage not found' };
-            }
-
-            // Find all Read Later buttons with accent color (indicating they are in Read Later)
-            const readLaterButtons = streamPage.querySelectorAll('button[aria-label="Read Later"]');
-            
-            let clearedCount = 0;
-            let totalFound = 0;
-            const delay = 1000 / rate; // Convert rate to milliseconds
-
-            console.log(`Found ${readLaterButtons.length} Read Later buttons`);
-
-            for (const button of readLaterButtons) {
-                // Check if the button has an accent-colored icon (meaning it's in Read Later)
-                const svgIcon = button.querySelector('svg[class*="color--accent"]');
-                
-                if (svgIcon) {
-                    totalFound++;
-                    
-                    try {
-                        // Click the button to remove from Read Later
-                        button.click();
-                        clearedCount++;
-                        
-                        console.log(`Cleared article ${clearedCount}/${totalFound}`);
-                        
-                        // Wait between clicks to avoid overwhelming the server
-                        if (clearedCount < totalFound) {
-                            await this.sleep(delay);
-                        }
-                        
-                    } catch (error) {
-                        console.warn('Failed to click Read Later button:', error);
-                    }
-                } else {
-                    // Check if it has secondary color (already removed)
-                    const secondaryIcon = button.querySelector('svg[class*="color--secondary"]');
-                    if (secondaryIcon) {
-                        console.log('Found article already removed from Read Later (secondary color)');
-                    }
-                }
-            }
-
-            console.log(`Cleared ${clearedCount} articles from Read Later`);
-            
-            return {
-                success: true,
-                cleared: clearedCount,
-                total: totalFound,
-                message: `Removed ${clearedCount} articles from Read Later`
-            };
-
-        } catch (error) {
-            console.error('Error clearing Read Later articles:', error);
-            return {
-                success: false,
-                error: error.message,
-                cleared: 0,
-                total: 0
-            };
-        }
-    }
-
-    sleep(ms) {
-        return new Promise(resolve => setTimeout(resolve, ms));
-    }
 }
 
 // Initialize the extractor
