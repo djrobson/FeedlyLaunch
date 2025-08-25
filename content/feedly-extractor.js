@@ -36,9 +36,7 @@ class FeedlyExtractor {
         this.isReadLaterPage = url.includes('feedly.com/i/saved') || 
                               url.includes('feedly.com/i/board/content/user/') && url.includes('/tag/global.saved');
         
-        if (this.isReadLaterPage) {
-            console.log('Feedly Read Later Launcher: Detected Read Later page');
-        }
+        // Page detection complete
     }
 
     observePageChanges() {
@@ -115,7 +113,7 @@ class FeedlyExtractor {
                     }
                 });
             } catch (e) {
-                console.warn('Feedly extractor selector failed:', selector, e);
+                // Selector failed, try next one
             }
         });
 
@@ -123,7 +121,6 @@ class FeedlyExtractor {
         const groupedArticles = this.groupArticlesBySource(articles);
 
         this.articles = groupedArticles;
-        console.log(`Feedly Read Later Launcher: Found ${articles.length} articles`);
     }
 
 
@@ -237,7 +234,6 @@ class FeedlyExtractor {
             groupedArticles.push(...sourceGroups.get(source));
         });
 
-        console.log(`Grouped ${articles.length} articles from ${sourceOrder.length} sources:`, sourceOrder);
         return groupedArticles;
     }
 

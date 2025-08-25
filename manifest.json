@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Feedly Read Later Launcher",
-  "version": "1.0.0",
-  "description": "Open all articles from your Feedly Read Later list in new tabs with configurable rate limiting",
+  "version": "1.0.1",
+  "description": "Boost your productivity by instantly opening all Feedly Read Later articles in organized tabs. Features smart source grouping, configurable opening speed, and bulk article management for efficient reading workflows.",
+  "homepage_url": "https://github.com/yourusername/feedly-launcher",
   
   "permissions": [
     "tabs",

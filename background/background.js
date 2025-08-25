@@ -76,7 +76,6 @@ class FeedlyLauncherBackground {
     }
 
     onInstalled() {
-        console.log('Feedly Read Later Launcher installed');
         
         // Set default settings
         chrome.storage.sync.set({
@@ -96,14 +95,13 @@ class FeedlyLauncherBackground {
                 title: 'Feedly Read Later Launcher',
                 message: 'Extension installed! Navigate to your Feedly Read Later page and click the extension icon to get started.'
             }).catch(error => {
-                console.log('Notification failed (this is normal):', error);
                 // Fallback: create notification without icon
                 chrome.notifications.create({
                     type: 'basic',
                     title: 'Feedly Read Later Launcher',
                     message: 'Extension installed! Navigate to your Feedly Read Later page and click the extension icon to get started.'
                 }).catch(err => {
-                    console.log('Notification completely failed:', err);
+                    // Notification failed silently
                 });
             });
         }

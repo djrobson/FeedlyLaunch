@@ -27,7 +27,7 @@ class FeedlyLauncherPopup {
             // Check current page and get articles
             this.checkPage();
         } catch (error) {
-            console.error('Error initializing popup:', error);
+            this.showError('Failed to initialize extension');
         }
     }
 
@@ -69,7 +69,7 @@ class FeedlyLauncherPopup {
         });
 
         if (missingElements.length > 0) {
-            console.error('Missing DOM elements:', missingElements);
+            this.showError('Extension interface failed to load');
         }
     }
 
@@ -97,7 +97,9 @@ class FeedlyLauncherPopup {
         };
         
         Object.entries(events).forEach(([element, [event, handler]]) => {
-            this.elements[element].addEventListener(event, handler);
+            if (this.elements[element]) {
+                this.elements[element].addEventListener(event, handler);
+            }
         });
     }
 
@@ -107,7 +109,7 @@ class FeedlyLauncherPopup {
             const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
             
             if (!tab || !tab.url || !tab.url.includes('feedly.com')) {
-                this.showError();
+                this.showError('Please navigate to Feedly.com to use this extension');
                 return;
             }
 
@@ -119,11 +121,10 @@ class FeedlyLauncherPopup {
                 this.showUI('content');
                 this.updateUI();
             } else {
-                this.showUI('error');
+                this.showError('Please navigate to your Feedly Read Later page');
             }
         } catch (error) {
-            console.error('Error checking page:', error);
-            this.showUI('error');
+            this.showError('Failed to connect to page');
         }
     }
 
@@ -217,8 +218,9 @@ class FeedlyLauncherPopup {
                 }
                 
             } catch (error) {
-                console.error('Error opening tab:', error);
                 // Continue with next article even if one fails
+                // Track failed articles for user feedback
+                this.failedArticles = (this.failedArticles || 0) + 1;
             }
         }
         
@@ -237,9 +239,19 @@ class FeedlyLauncherPopup {
     finishOpening() {
         this.isOpening = false;
         
-        this.elements.progresstext.textContent = this.cancelRequested ? 
-            'Opening cancelled' : 
-            'All articles opened! 🎉';
+        const failedCount = this.failedArticles || 0;
+        const successCount = this.articles.length - failedCount;
+        
+        if (this.cancelRequested) {
+            this.elements.progresstext.textContent = 'Opening cancelled';
+        } else if (failedCount > 0) {
+            this.elements.progresstext.textContent = `${successCount} articles opened, ${failedCount} failed`;
+        } else {
+            this.elements.progresstext.textContent = 'All articles opened! 🎉';
+        }
+        
+        // Reset failed counter
+        this.failedArticles = 0;
         
         // Return to main view after a short delay
         setTimeout(() => {
@@ -263,8 +275,18 @@ class FeedlyLauncherPopup {
             window.close();
             
         } catch (error) {
-            console.error('Error navigating to Read Later page:', error);
-            alert('Error opening Read Later page: ' + error.message);
+            this.showError('Failed to navigate to Read Later page');
+        }
+    }
+
+    showError(message = 'An error occurred') {
+        this.showUI('error');
+        // Update error message if error element exists and has text content
+        if (this.elements && this.elements.error) {
+            const errorElement = this.elements.error;
+            if (errorElement.textContent !== undefined) {
+                errorElement.textContent = message;
+            }
         }
     }
 }
