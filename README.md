@@ -6,8 +6,9 @@ A Chrome extension that opens all articles from your Feedly "Read Later" list in
 
 - **Smart Detection**: Automatically detects when you're on a Feedly "Read Later" page
 - **Bulk Opening**: Opens all saved articles in new tabs with one click
+- **Source Grouping**: Groups articles by source (e.g., TechCrunch, The Verge) for organized tab management
 - **Rate Limiting**: Configurable opening speed (0.5-10 tabs per second, default: 2 tabs/sec)
-- **Preview Mode**: Preview all articles before opening them
+- **Preview Mode**: Preview all articles with source information before opening them
 - **Visual Feedback**: Progress bar and cancellation option during bulk opening
 - **Smart Filtering**: Intelligently identifies article links vs. auxiliary content
 
@@ -37,8 +38,8 @@ Go to your Feedly "Read Later" page:
 Click the extension icon in your browser toolbar. The popup will show:
 - **Article count** found on the current page
 - **Rate control slider** to adjust opening speed (0.5-10 tabs/second)
-- **"Open All Articles"** button to start bulk opening
-- **"Preview Articles"** button to see what will be opened
+- **"Open All Articles"** button to start bulk opening (grouped by source)
+- **"Preview Articles"** button to see what will be opened with source information
 
 ### Step 3: Configure Rate Limiting
 - Use the slider to set your preferred opening rate
@@ -50,6 +51,7 @@ Click the extension icon in your browser toolbar. The popup will show:
 - Watch the progress bar during bulk opening
 - Cancel anytime using the "Cancel" button
 - All tabs open in the background (won't interrupt your browsing)
+- **Articles are grouped by source** - all articles from the same publication open as adjacent tabs
 
 ## Visual Indicators
 
@@ -72,12 +74,15 @@ The extension works on these Feedly "Read Later" page formats:
 - **Background Script**: Manages browser badges and installation
 - **Local Storage**: Saves user preferences (opening rate)
 
-### Link Detection
-The extension uses multiple strategies to find article links:
+### Link Detection & Source Grouping
+The extension uses multiple strategies to find and organize article links:
 - Searches for links within article containers
+- **Extracts source information** from `EntryMetadataBasic__source-info` elements
+- **Groups articles by source** to organize tabs by publication
 - Filters out Feedly internal links and navigation
 - Prioritizes main article titles over auxiliary content
 - Handles dynamically loaded content
+- Falls back to hostname extraction for source detection
 
 ### Rate Limiting
 - Uses `setTimeout` to control tab opening intervals
@@ -112,6 +117,8 @@ The extension uses multiple strategies to find article links:
 **Content Script** (`content/feedly-extractor.js`):
 - Monitors page changes in Feedly's SPA
 - Extracts article URLs using multiple CSS selectors
+- **Identifies source information** for each article
+- **Groups articles by publication source** for organized tab opening
 - Filters and validates article links
 - Communicates with popup via Chrome messaging
 
