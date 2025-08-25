@@ -14,20 +14,30 @@ class FeedlyLauncherPopup {
     }
 
     async init() {
-        // Cache DOM elements
-        this.cacheElements();
-        
-        // Load saved settings
-        await this.initSettings();
-        
-        // Set up event listeners
-        this.setupEventListeners();
-        
-        // Check current page and get articles
-        this.checkPage();
+        try {
+            // Cache DOM elements
+            this.cacheElements();
+            
+            // Load saved settings
+            await this.initSettings();
+            
+            // Set up event listeners
+            this.setupEventListeners();
+            
+            // Check current page and get articles
+            this.checkPage();
+        } catch (error) {
+            console.error('Error initializing popup:', error);
+        }
     }
 
     cacheElements() {
+        // Wait for DOM to be ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => this.cacheElements());
+            return;
+        }
+
         const elementMap = {
             'rateslider': 'rate-slider',
             'ratedisplay': 'rate-display', 
@@ -47,13 +57,20 @@ class FeedlyLauncherPopup {
             'articlelist': 'article-list'
         };
         
+        let missingElements = [];
+        
         Object.entries(elementMap).forEach(([key, id]) => {
             const element = document.getElementById(id);
             if (!element) {
+                missingElements.push(id);
                 console.error(`Element not found: ${id}`);
             }
             this.elements[key] = element;
         });
+
+        if (missingElements.length > 0) {
+            console.error('Missing DOM elements:', missingElements);
+        }
     }
 
     async initSettings() {

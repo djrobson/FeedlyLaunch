@@ -37,7 +37,7 @@ class FeedlyLauncherBackground {
         if (isReadLater) {
             // Show green badge for Read Later page
             chrome.action.setBadgeText({
-                text: '📚',
+                text: 'RL',
                 tabId: tab.id
             });
             chrome.action.setBadgeBackgroundColor({
@@ -51,7 +51,7 @@ class FeedlyLauncherBackground {
         } else if (isFeedly) {
             // Show dim badge for other Feedly pages
             chrome.action.setBadgeText({
-                text: '🔍',
+                text: 'F',
                 tabId: tab.id
             });
             chrome.action.setBadgeBackgroundColor({
@@ -92,9 +92,19 @@ class FeedlyLauncherBackground {
         if (chrome.notifications) {
             chrome.notifications.create({
                 type: 'basic',
-                iconUrl: 'icons/extension.png',
+                iconUrl: chrome.runtime.getURL('icons/extension.png'),
                 title: 'Feedly Read Later Launcher',
                 message: 'Extension installed! Navigate to your Feedly Read Later page and click the extension icon to get started.'
+            }).catch(error => {
+                console.log('Notification failed (this is normal):', error);
+                // Fallback: create notification without icon
+                chrome.notifications.create({
+                    type: 'basic',
+                    title: 'Feedly Read Later Launcher',
+                    message: 'Extension installed! Navigate to your Feedly Read Later page and click the extension icon to get started.'
+                }).catch(err => {
+                    console.log('Notification completely failed:', err);
+                });
             });
         }
     }
