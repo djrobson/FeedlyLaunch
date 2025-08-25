@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <h1>📚 Feedly Launcher</h1>
+                <p>Open Read Later articles</p>
+            </div>
+        </header>
+
+        <main>
+            <div id="status" class="status">
+                <div class="loading">Checking page...</div>
+            </div>
+
+            <div id="content" class="content" style="display: none;">
+                <div class="articles-info">
+                    <span id="article-count">0</span> articles found
+                </div>
+
+                <div class="controls">
+                    <div class="rate-control">
+                        <label for="rate-slider">Opening rate:</label>
+                        <div class="rate-input">
+                            <input type="range" id="rate-slider" min="0.5" max="10" step="0.5" value="2">
+                            <span id="rate-display">2</span> tabs/sec
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <button id="open-all" class="primary-btn">
+                            🚀 Open All Articles
+                        </button>
+                        
+                        <button id="clear-all" class="primary-btn clear-btn">
+                            🗑️ Clear Read Later
+                        </button>
+                        
+                        <button id="preview-btn" class="secondary-btn">
+                            👁️ Preview Articles
+                        </button>
+                    </div>
+                </div>
+
+                <div id="preview" class="preview" style="display: none;">
+                    <h3>Articles to open:</h3>
+                    <div id="article-list" class="article-list"></div>
+                    <div class="preview-actions">
+                        <button id="close-preview" class="secondary-btn">Close Preview</button>
+                    </div>
+                </div>
+
+                <div id="progress" class="progress" style="display: none;">
+                    <div class="progress-info">
+                        <span id="progress-text">Opening articles...</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="progress-fill" class="progress-fill"></div>
+                    </div>
+                    <button id="cancel-btn" class="cancel-btn">Cancel</button>
+                </div>
+            </div>
+
+            <div id="error" class="error" style="display: none;">
+                <div class="error-content">
+                    <h3>⚠️ Not on Feedly Read Later page</h3>
+                    <p>Please navigate to your Feedly "Read Later" page and try again.</p>
+                    <div class="help">
+                        <p>Expected URLs:</p>
+                        <ul>
+                            <li>feedly.com/i/saved</li>
+                            <li>feedly.com/i/board/content/.../tag/global.saved</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <div class="settings-link">
+                <a href="#" id="settings-link">Settings</a>
+            </div>
+        </footer>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>
