@@ -217,6 +217,17 @@ button {
     margin-bottom: 2px;
 }
 
+.article-source {
+    font-weight: 600;
+    color: #2bb24c;
+    font-size: 11px;
+    margin-bottom: 2px;
+    background: rgba(43, 178, 76, 0.1);
+    padding: 2px 6px;
+    border-radius: 3px;
+    display: inline-block;
+}
+
 .article-url {
     color: #666;
     word-break: break-all;

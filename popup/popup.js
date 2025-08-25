@@ -145,11 +145,16 @@ class FeedlyLauncherPopup {
             title.className = 'article-title';
             title.textContent = article.title || `Article ${index + 1}`;
             
+            const source = document.createElement('div');
+            source.className = 'article-source';
+            source.textContent = article.source || 'Unknown Source';
+            
             const url = document.createElement('div');
             url.className = 'article-url';
             url.textContent = article.url;
             
             item.appendChild(title);
+            item.appendChild(source);
             item.appendChild(url);
             articleList.appendChild(item);
         });

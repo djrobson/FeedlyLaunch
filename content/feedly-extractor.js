@@ -121,6 +121,7 @@ class FeedlyExtractor {
                             articles.push({
                                 url: href,
                                 title: this.extractTitle(link),
+                                source: this.extractSource(link),
                                 selector: selector
                             });
                         }
@@ -131,20 +132,10 @@ class FeedlyExtractor {
             }
         });
 
-        // Sort articles by page position (top to bottom)
-        articles.sort((a, b) => {
-            const aElement = document.querySelector(`a[href="${a.url}"]`);
-            const bElement = document.querySelector(`a[href="${b.url}"]`);
-            
-            if (aElement && bElement) {
-                const aRect = aElement.getBoundingClientRect();
-                const bRect = bElement.getBoundingClientRect();
-                return aRect.top - bRect.top;
-            }
-            return 0;
-        });
+        // Group articles by source, maintaining chronological order within each group
+        const groupedArticles = this.groupArticlesBySource(articles);
 
-        this.articles = articles;
+        this.articles = groupedArticles;
         console.log(`Feedly Read Later Launcher: Found ${articles.length} articles`);
     }
 
@@ -214,6 +205,80 @@ class FeedlyExtractor {
         } catch (e) {
             return 'Article';
         }
+    }
+
+    extractSource(link) {
+        // Try to find the source info from EntryMetadataBasic__source-info
+        const sourceElement = link.closest('.entry, [data-entry-id], .StreamEntry, article')
+                                 ?.querySelector('.EntryMetadataBasic__source-info');
+        
+        if (sourceElement) {
+            return sourceElement.textContent.trim();
+        }
+
+        // Fallback: try other source selectors
+        const fallbackSelectors = [
+            '.entry-source',
+            '.source',
+            '.feed-name',
+            '[class*="source"]',
+            '[class*="Source"]'
+        ];
+
+        for (const selector of fallbackSelectors) {
+            const element = link.closest('.entry, [data-entry-id], .StreamEntry, article')
+                               ?.querySelector(selector);
+            if (element) {
+                return element.textContent.trim();
+            }
+        }
+
+        // Final fallback: extract hostname from URL
+        try {
+            const url = new URL(link.href);
+            return url.hostname.replace('www.', '');
+        } catch (e) {
+            return 'Unknown Source';
+        }
+    }
+
+    groupArticlesBySource(articles) {
+        // First, sort articles by their page position (chronological order)
+        articles.sort((a, b) => {
+            const aElement = document.querySelector(`a[href="${a.url}"]`);
+            const bElement = document.querySelector(`a[href="${b.url}"]`);
+            
+            if (aElement && bElement) {
+                const aRect = aElement.getBoundingClientRect();
+                const bRect = bElement.getBoundingClientRect();
+                return aRect.top - bRect.top;
+            }
+            return 0;
+        });
+
+        // Group by source while preserving order within groups
+        const sourceGroups = new Map();
+        const sourceOrder = [];
+
+        articles.forEach(article => {
+            const source = article.source || 'Unknown Source';
+            
+            if (!sourceGroups.has(source)) {
+                sourceGroups.set(source, []);
+                sourceOrder.push(source);
+            }
+            
+            sourceGroups.get(source).push(article);
+        });
+
+        // Flatten groups back into a single array, grouped by source
+        const groupedArticles = [];
+        sourceOrder.forEach(source => {
+            groupedArticles.push(...sourceGroups.get(source));
+        });
+
+        console.log(`Grouped ${articles.length} articles from ${sourceOrder.length} sources:`, sourceOrder);
+        return groupedArticles;
     }
 
 }
