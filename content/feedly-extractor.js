@@ -93,6 +93,13 @@ class FeedlyExtractor {
                         !href.includes('#') &&
                         (href.startsWith('http://') || href.startsWith('https://'))) {
                         
+                        // Skip source-info links (used for grouping only, not articles)
+                        const isSourceInfoLink = link.closest('.EntryMetadataBasic__source-info') || 
+                                                link.classList.contains('EntryMetadataBasic__source-info');
+                        if (isSourceInfoLink) {
+                            return; // Skip this iteration
+                        }
+                        
                         // Check if this looks like an article link (not an image, icon, etc.)
                         const isArticleLink = this.isLikelyArticleLink(link, href);
                         
