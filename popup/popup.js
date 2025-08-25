@@ -69,6 +69,10 @@ class FeedlyLauncherPopup {
         document.getElementById('cancel-btn').addEventListener('click', () => {
             this.cancelOpening();
         });
+
+        document.getElementById('go-to-read-later').addEventListener('click', () => {
+            this.goToReadLater();
+        });
     }
 
     async checkPage() {
@@ -325,6 +329,23 @@ class FeedlyLauncherPopup {
 
     sleep(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async goToReadLater() {
+        try {
+            // Open Feedly Read Later page in a new tab
+            await chrome.tabs.create({
+                url: 'https://feedly.com/i/saved',
+                active: true // Switch to the new tab
+            });
+            
+            // Close the popup
+            window.close();
+            
+        } catch (error) {
+            console.error('Error navigating to Read Later page:', error);
+            alert('Error opening Read Later page: ' + error.message);
+        }
     }
 }
 

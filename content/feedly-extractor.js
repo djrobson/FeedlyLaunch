@@ -111,6 +111,12 @@ class FeedlyExtractor {
                         !href.includes('#') &&
                         (href.startsWith('http://') || href.startsWith('https://'))) {
                         
+                        // Skip generic source links from metadata
+                        const isSourceLink = this.isSourceLink(link);
+                        if (isSourceLink) {
+                            continue;
+                        }
+                        
                         // Check if this looks like an article link (not an image, icon, etc.)
                         const isArticleLink = this.isLikelyArticleLink(link, href);
                         
@@ -145,6 +151,12 @@ class FeedlyExtractor {
 
         this.articles = articles;
         console.log(`Feedly Read Later Launcher: Found ${articles.length} articles`);
+    }
+
+    isSourceLink(link) {
+        // Check if this is a generic source/site link from EntryMetadata
+        const sourceContainers = link.closest('[class*="EntryMetadata"]');
+        return !!sourceContainers;
     }
 
     isLikelyArticleLink(link, href) {

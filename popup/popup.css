@@ -278,6 +278,11 @@ button {
     line-height: 1.4;
 }
 
+.error-actions {
+    margin: 16px 0;
+    text-align: center;
+}
+
 .help {
     background: #f8f9fa;
     padding: 12px;
