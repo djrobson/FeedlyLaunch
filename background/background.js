@@ -92,7 +92,7 @@ class FeedlyLauncherBackground {
         if (chrome.notifications) {
             chrome.notifications.create({
                 type: 'basic',
-                iconUrl: chrome.runtime.getURL('icons/extension.png'),
+                iconUrl: chrome.runtime.getURL('icons/48.png'),
                 title: 'Feedly Read Later Launcher',
                 message: 'Extension installed! Navigate to your Feedly Read Later page and click the extension icon to get started.'
             }).catch(error => {

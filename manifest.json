@@ -31,17 +31,17 @@
     "default_popup": "popup/popup.html",
     "default_title": "Feedly Read Later Launcher",
     "default_icon": {
-      "16": "icons/toolbar.png",
-      "32": "icons/menu.png",
-      "48": "icons/extension.png",
-      "128": "icons/store.png"
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
     }
   },
   
   "icons": {
-    "16": "icons/toolbar.png",
-    "32": "icons/menu.png",
-    "48": "icons/extension.png",
-    "128": "icons/store.png"
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
   }
 }
