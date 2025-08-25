@@ -28,15 +28,31 @@ class FeedlyLauncherPopup {
     }
 
     cacheElements() {
-        const ids = [
-            'rate-slider', 'rate-display', 'open-all', 'preview-btn', 
-            'close-preview', 'cancel-btn', 'go-to-read-later',
-            'status', 'content', 'error', 'progress', 'preview',
-            'article-count', 'progress-text', 'progress-fill', 'article-list'
-        ];
+        const elementMap = {
+            'rateslider': 'rate-slider',
+            'ratedisplay': 'rate-display', 
+            'openall': 'open-all',
+            'previewbtn': 'preview-btn',
+            'closepreview': 'close-preview',
+            'cancelbtn': 'cancel-btn',
+            'gotoreadlater': 'go-to-read-later',
+            'status': 'status',
+            'content': 'content',
+            'error': 'error',
+            'progress': 'progress',
+            'preview': 'preview',
+            'articlecount': 'article-count',
+            'progresstext': 'progress-text',
+            'progressfill': 'progress-fill',
+            'articlelist': 'article-list'
+        };
         
-        ids.forEach(id => {
-            this.elements[id.replace('-', '')] = document.getElementById(id);
+        Object.entries(elementMap).forEach(([key, id]) => {
+            const element = document.getElementById(id);
+            if (!element) {
+                console.error(`Element not found: ${id}`);
+            }
+            this.elements[key] = element;
         });
     }
 
