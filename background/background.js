@@ -80,9 +80,7 @@ class FeedlyLauncherBackground {
         
         // Set default settings
         chrome.storage.sync.set({
-            openingRate: 2,
-            openInNewWindow: false,
-            maxTabsPerBatch: 50
+            openingRate: 2
         });
 
         // Show welcome notification (optional)

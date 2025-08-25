@@ -68,7 +68,9 @@ main {
 
 /* Controls */
 .controls {
-    space-y: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
 .rate-control {
@@ -308,16 +310,6 @@ footer {
     padding: 12px 16px;
     border-top: 1px solid #f1f3f4;
     text-align: center;
-}
-
-.settings-link a {
-    font-size: 12px;
-    color: #666;
-    text-decoration: none;
-}
-
-.settings-link a:hover {
-    color: #2bb24c;
 }
 
 /* Utility */

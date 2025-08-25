@@ -22,6 +22,7 @@ class FeedlyExtractor {
                     articles: this.articles,
                     count: this.articles.length
                 });
+            }
             return true;
         });
 
