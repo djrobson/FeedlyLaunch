@@ -12,7 +12,7 @@ class FeedlyExtractor {
 
     init() {
         // Check if we're on the Read Later page
-        this.checkPage();
+        this.isReadLaterPage = this.checkPage();
         
         // Set up message listener for popup communication
         chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
@@ -33,10 +33,9 @@ class FeedlyExtractor {
 
     checkPage() {
         const url = window.location.href;
-        this.isReadLaterPage = url.includes('feedly.com/i/saved') || 
-                              url.includes('feedly.com/i/board/content/user/') && url.includes('/tag/global.saved');
-        
-        // Page detection complete
+        return url.includes('feedly.com/i/saved') || 
+               url.includes('feedly.com/i/board/content/user/') && 
+               url.includes('/tag/global.saved');
     }
 
     observePageChanges() {
@@ -45,7 +44,7 @@ class FeedlyExtractor {
             // Check for URL changes in SPA
             if (location.href !== this.lastUrl) {
                 this.lastUrl = location.href;
-                this.checkPage();
+                this.isReadLaterPage = this.checkPage();
             }
             
             // Extract articles if on correct page
@@ -171,26 +170,6 @@ class FeedlyExtractor {
     }
 
     extractSource(link) {
-        // Try to find the source info from EntryMetadataBasic__source-info
-        const sourceElement = link.closest('.entry, [data-entry-id], .StreamEntry, article')
-                                 ?.querySelector('.EntryMetadataBasic__source-info');
-        
-        if (sourceElement) {
-            return sourceElement.textContent.trim();
-        }
-
-        // Fallback: try common source selectors
-        const fallbackSelectors = ['.source', '[class*="source"]'];
-        
-        for (const selector of fallbackSelectors) {
-            const element = link.closest('.entry, [data-entry-id], .StreamEntry')
-                               ?.querySelector(selector);
-            if (element) {
-                return element.textContent.trim();
-            }
-        }
-
-        // Final fallback: extract hostname from URL
         try {
             const url = new URL(link.href);
             return url.hostname.replace('www.', '');
@@ -200,18 +179,6 @@ class FeedlyExtractor {
     }
 
     groupArticlesBySource(articles) {
-        // First, sort articles by their page position (chronological order)
-        articles.sort((a, b) => {
-            const aElement = document.querySelector(`a[href="${a.url}"]`);
-            const bElement = document.querySelector(`a[href="${b.url}"]`);
-            
-            if (aElement && bElement) {
-                const aRect = aElement.getBoundingClientRect();
-                const bRect = bElement.getBoundingClientRect();
-                return aRect.top - bRect.top;
-            }
-            return 0;
-        });
 
         // Group by source while preserving order within groups
         const sourceGroups = new Map();
@@ -224,9 +191,12 @@ class FeedlyExtractor {
                 sourceGroups.set(source, []);
                 sourceOrder.push(source);
             }
-            
+            //console.log(article)
             sourceGroups.get(source).push(article);
         });
+
+        sourceOrder.sort();
+        //console.log(sourceOrder);
 
         // Flatten groups back into a single array, grouped by source
         const groupedArticles = [];
